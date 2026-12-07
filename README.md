@@ -1,75 +1,61 @@
-# React + TypeScript + Vite
+# TaskFlow
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A small, responsive task dashboard built with React, Vite, JavaScript, Context, and `useReducer`.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+To create a fresh copy from Windows PowerShell:
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+npm create vite@latest task-management-app -- --template react
+Set-Location .\task-management-app
+npm install
+npm install react-router-dom lucide-react @fontsource-variable/geist
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+For this checkout, install the locked dependencies and start Vite:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```powershell
+npm install
+npm run dev
 ```
+
+Run the production build and lint checks with:
+
+```powershell
+npm run build
+npm run lint
+```
+
+## Features
+
+- Add, edit, complete, and confirm deletion of tasks.
+- Store a title, optional description, priority, category, and optional due date.
+- Filter by all, active, or completed tasks and search by title.
+- Show overdue dates for incomplete tasks.
+- Persist tasks and the light/dark theme in browser localStorage.
+- Keep dashboard navigation on `/` and show a not-found page for other paths.
+- Responsive sidebar, task list, and task form.
+- Safely ignore malformed localStorage data and normalize old saved tasks.
+
+## Project Structure
+
+- `src/App.jsx` sets up the theme, task provider, and two routes.
+- `src/context/TaskContext.jsx` loads and saves tasks and contains the four-action reducer.
+- `src/hooks/useTasks.js` gives components a clear way to read task state and dispatch updates.
+- `src/utils/taskUtils.js` contains task validation, date formatting, filtering, and statistics.
+- `src/components/layout` contains the sidebar and page header.
+- `src/components/tasks` contains the task form, rows, filters, list, and statistics.
+- `src/pages` contains the dashboard and not-found screen.
+- `src/index.css` contains all application styling; there are no Tailwind classes or utilities.
+
+The form uses native HTML controls with custom CSS instead of generated shadcn components. This keeps styling dependency-free and avoids adding Tailwind, which is intentionally excluded from this project.
+
+## State Model
+
+Tasks are stored as an array. The reducer handles `ADD_TASK`, `UPDATE_TASK`, `DELETE_TASK`, and `TOGGLE_TASK`; each action returns a new state instead of mutating the existing array. The provider writes the updated task array to localStorage after changes.
+
+## Interview Walkthrough
+
+The app keeps task data and mutations in one Context provider. UI components call `useTasks()` and do not write to localStorage directly. The reducer has one case for each task operation, and each case returns a new array. The dashboard owns only temporary view state such as the active filter, search text, and whether the edit form is open. Date and filtering helpers live in `taskUtils.js`, so task rows stay focused on rendering.
