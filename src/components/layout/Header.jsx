@@ -1,6 +1,6 @@
-import { Plus, Search } from 'lucide-react'
+import { Menu, Plus, Search, X } from 'lucide-react'
 
-export default function Header({ searchText, onSearchChange, onAddTask }) {
+export default function Header({ searchText, onSearchChange, onAddTask, onToggleSidebar, sidebarOpen }) {
   const currentDate = new Intl.DateTimeFormat(undefined, {
     weekday: 'short',
     month: 'short',
@@ -14,6 +14,16 @@ export default function Header({ searchText, onSearchChange, onAddTask }) {
         <h1>Task manager</h1>
         <p>Keep your priorities clear and make progress every day.</p>
       </div>
+
+      <button
+        aria-expanded={sidebarOpen}
+        aria-label={sidebarOpen ? 'Close navigation' : 'Open navigation'}
+        className="mobile-menu-button"
+        onClick={onToggleSidebar}
+        type="button"
+      >
+        {sidebarOpen ? <X size={19} /> : <Menu size={19} />}
+      </button>
 
       <div className="header-tools">
         <label className="search-box">

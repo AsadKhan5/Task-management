@@ -1,22 +1,43 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import Sidebar from '../components/layout/Sidebar.jsx'
 import Header from '../components/layout/Header.jsx'
 import TaskFilters from '../components/tasks/TaskFilters.jsx'
 import TaskForm from '../components/tasks/TaskForm.jsx'
 import TaskList from '../components/tasks/TaskList.jsx'
 import TaskStats from '../components/tasks/TaskStats.jsx'
+import TaskViewToggle from '../components/tasks/TaskViewToggle.jsx'
 import useTasks from '../hooks/useTasks.js'
 import { filterTasks, getTaskStats } from '../utils/taskUtils.js'
 
 export default function Dashboard({ theme, onToggleTheme }) {
   const { tasks, addTask, updateTask, deleteTask, toggleTask } = useTasks()
-  const [filter, setFilter] = useState('all')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedFilter = searchParams.get('filter')
+  const filter = ['all', 'active', 'completed'].includes(requestedFilter) ? requestedFilter : 'all'
+  const activeNavigation = searchParams.has('filter') ? filter : 'dashboard'
   const [searchText, setSearchText] = useState('')
   const [editingTask, setEditingTask] = useState(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [view, setView] = useState(readSavedView)
 
   const visibleTasks = filterTasks(tasks, filter, searchText)
   const stats = getTaskStats(tasks)
+
+  function changeFilter(nextFilter) {
+    setSearchParams(nextFilter === 'dashboard' ? {} : { filter: nextFilter }, { replace: true })
+    setIsSidebarOpen(false)
+  }
+
+  function changeView(nextView) {
+    setView(nextView)
+    try {
+      window.localStorage.setItem('taskflow.view', nextView)
+    } catch {
+      // The view still changes for this session when storage is unavailable.
+    }
+  }
 
   function openNewTask() {
     setEditingTask(null)
@@ -43,9 +64,22 @@ export default function Dashboard({ theme, onToggleTheme }) {
 
   return (
     <div className="app-shell">
-      <Sidebar filter={filter} onFilterChange={setFilter} onToggleTheme={onToggleTheme} theme={theme} />
+      <Sidebar
+        filter={activeNavigation}
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
+        onFilterChange={changeFilter}
+        onToggleTheme={onToggleTheme}
+        theme={theme}
+      />
       <div className="main-column">
-        <Header onAddTask={openNewTask} onSearchChange={setSearchText} searchText={searchText} />
+        <Header
+          onAddTask={openNewTask}
+          onSearchChange={setSearchText}
+          onToggleSidebar={() => setIsSidebarOpen((open) => !open)}
+          searchText={searchText}
+          sidebarOpen={isSidebarOpen}
+        />
         <main className="page-content">
           <div className="welcome-row">
             <div>
@@ -67,7 +101,8 @@ export default function Dashboard({ theme, onToggleTheme }) {
               <button className="text-action" onClick={openNewTask} type="button">+ Add task</button>
             </div>
             <div className="task-toolbar">
-              <TaskFilters filter={filter} onFilterChange={setFilter} />
+              <TaskFilters filter={filter} onFilterChange={changeFilter} />
+              <TaskViewToggle onChange={changeView} view={view} />
               <span className="results-label">{visibleTasks.length} {visibleTasks.length === 1 ? 'task' : 'tasks'}</span>
             </div>
             <TaskList
@@ -77,6 +112,7 @@ export default function Dashboard({ theme, onToggleTheme }) {
               onDelete={confirmDeleteTask}
               onEdit={openEditTask}
               onToggle={toggleTask}
+              view={view}
               searchText={searchText}
               tasks={visibleTasks}
             />
@@ -94,4 +130,12 @@ export default function Dashboard({ theme, onToggleTheme }) {
       )}
     </div>
   )
+}
+
+function readSavedView() {
+  try {
+    return window.localStorage.getItem('taskflow.view') === 'cards' ? 'cards' : 'list'
+  } catch {
+    return 'list'
+  }
 }

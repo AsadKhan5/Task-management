@@ -1,7 +1,7 @@
 import { ClipboardCheck, Plus } from 'lucide-react'
 import TaskItem from './TaskItem.jsx'
 
-export default function TaskList({ tasks, hasTasks, searchText, onToggle, onEdit, onDelete, onAddTask, onClearSearch }) {
+export default function TaskList({ tasks, hasTasks, searchText, onToggle, onEdit, onDelete, onAddTask, onClearSearch, view }) {
   if (tasks.length === 0) {
     const hasSearch = searchText.trim().length > 0
 
@@ -18,9 +18,9 @@ export default function TaskList({ tasks, hasTasks, searchText, onToggle, onEdit
   }
 
   return (
-    <div className="task-list">
+    <div className={`task-list${view === 'cards' ? ' card-view' : ''}`}>
       {tasks.map((task) => (
-        <TaskItem key={task.id} onDelete={onDelete} onEdit={onEdit} onToggle={onToggle} task={task} />
+        <TaskItem key={task.id} onDelete={onDelete} onEdit={onEdit} onToggle={onToggle} task={task} view={view} />
       ))}
     </div>
   )

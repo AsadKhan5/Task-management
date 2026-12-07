@@ -1,11 +1,11 @@
 import { CalendarDays, Pencil, Trash2 } from 'lucide-react'
 import { formatDueDate, isTaskOverdue } from '../../utils/taskUtils.js'
 
-export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
+export default function TaskItem({ task, onToggle, onEdit, onDelete, view }) {
   const overdue = isTaskOverdue(task)
 
   return (
-    <article className={`task-row${task.completed ? ' is-completed' : ''}`}>
+    <article className={`task-row${task.completed ? ' is-completed' : ''}${view === 'cards' ? ' task-card' : ''}`}>
       <label className="task-checkbox-wrap">
         <input
           aria-label={`${task.completed ? 'Reopen' : 'Complete'} ${task.title}`}
@@ -23,6 +23,7 @@ export default function TaskItem({ task, onToggle, onEdit, onDelete }) {
         <div className="task-details">
           <span className={`priority-badge priority-${task.priority}`}>{task.priority}</span>
           <span className="category-badge">{task.category}</span>
+          <span className="task-status">{task.completed ? 'Completed' : 'Active'}</span>
           <span className={`due-date${overdue ? ' overdue' : ''}`}>
             <CalendarDays size={14} />
             {overdue ? `Overdue · ${formatDueDate(task.dueDate)}` : formatDueDate(task.dueDate)}
