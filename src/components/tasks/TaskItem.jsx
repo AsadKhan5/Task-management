@@ -1,43 +1,53 @@
-import { CalendarDays, Pencil, Trash2 } from 'lucide-react'
-import { formatDueDate, isTaskOverdue } from '../../utils/taskUtils.js'
+import { Archive, ArchiveRestore, CalendarDays, Eye, Pencil, Trash2 } from 'lucide-react'
+import { formatDueDate, isTaskOverdue, PRIORITY_META, STATUS_META } from '../../utils/taskUtils.js'
+import StatusSelect from './StatusSelect.jsx'
+import PrioritySelect from './PrioritySelect.jsx'
+import TaskActionsMenu from './TaskActionsMenu.jsx'
 
-export default function TaskItem({ task, onToggle, onEdit, onDelete, view }) {
+export default function TaskItem({ task, view, mode = 'active', onView, onEdit, onStatusChange, onPriorityChange, onArchive, onRestore, onDelete }) {
   const overdue = isTaskOverdue(task)
 
-  return (
-    <article className={`task-row${task.completed ? ' is-completed' : ''}${view === 'cards' ? ' task-card' : ''}`}>
-      <label className="task-checkbox-wrap">
-        <input
-          aria-label={`${task.completed ? 'Reopen' : 'Complete'} ${task.title}`}
-          checked={task.completed}
-          className="task-checkbox"
-          onChange={() => onToggle(task.id)}
-          type="checkbox"
-        />
-        <span className="custom-checkbox" />
-      </label>
+  const actions = mode === 'active'
+    ? [
+      { key: 'view', label: 'View details', icon: Eye, onClick: () => onView(task) },
+      { key: 'edit', label: 'Edit task', icon: Pencil, onClick: () => onEdit(task) },
+      { key: 'archive', label: 'Archive', icon: Archive, onClick: () => onArchive(task.id) },
+      { key: 'delete', label: 'Delete', icon: Trash2, onClick: () => onDelete(task.id), tone: 'danger' },
+    ]
+    : [
+      { key: 'view', label: 'View details', icon: Eye, onClick: () => onView(task) },
+      { key: 'restore', label: 'Restore task', icon: ArchiveRestore, onClick: () => onRestore(task.id) },
+      { key: 'delete', label: 'Delete permanently', icon: Trash2, onClick: () => onDelete(task.id), tone: 'danger' },
+    ]
 
+  return (
+    <article
+      className={`task-row${task.status === 'completed' ? ' is-completed' : ''}${view === 'cards' ? ' task-card' : ''}`}
+      onClick={() => onView(task)}
+    >
       <div className="task-content">
         <h3>{task.title}</h3>
         {task.description && <p>{task.description}</p>}
         <div className="task-details">
-          <span className={`priority-badge priority-${task.priority}`}>{task.priority}</span>
           <span className="category-badge">{task.category}</span>
-          <span className="task-status">{task.completed ? 'Completed' : 'Active'}</span>
           <span className={`due-date${overdue ? ' overdue' : ''}`}>
-            <CalendarDays size={14} />
+            <CalendarDays size={13} />
             {overdue ? `Overdue · ${formatDueDate(task.dueDate)}` : formatDueDate(task.dueDate)}
           </span>
+          {mode === 'archived' && task.archivedAt && (
+            <span className="due-date">Archived {formatDueDate(task.archivedAt.slice(0, 10))}</span>
+          )}
         </div>
       </div>
 
-      <div className="task-actions">
-        <button aria-label={`Edit ${task.title}`} className="icon-button" onClick={() => onEdit(task)} type="button">
-          <Pencil size={16} />
-        </button>
-        <button aria-label={`Delete ${task.title}`} className="icon-button delete-button" onClick={() => onDelete(task.id)} type="button">
-          <Trash2 size={16} />
-        </button>
+      <div className="task-controls" onClick={(event) => event.stopPropagation()}>
+        {mode === 'active'
+          ? <StatusSelect onChange={(value) => onStatusChange(task.id, value)} status={task.status} />
+          : <span className={`status-badge ${STATUS_META[task.status].className}`}>{STATUS_META[task.status].label}</span>}
+        {mode === 'active'
+          ? <PrioritySelect onChange={(value) => onPriorityChange(task.id, value)} priority={task.priority} />
+          : <span className={`priority-badge ${PRIORITY_META[task.priority].className}`}>{PRIORITY_META[task.priority].label}</span>}
+        <TaskActionsMenu actions={actions} label={`Actions for ${task.title}`} />
       </div>
     </article>
   )

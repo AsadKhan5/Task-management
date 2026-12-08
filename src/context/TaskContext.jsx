@@ -33,10 +33,38 @@ function taskReducer(state, action) {
 
       return {
         tasks: state.tasks.map((task) => task.id === action.payload.id
-          ? { ...task, ...action.payload.updates }
+          ? { ...task, ...action.payload.updates, updatedAt: new Date().toISOString() }
           : task),
       }
     }
+
+    case 'SET_STATUS': {
+      const { id, status } = action.payload
+      return {
+        tasks: state.tasks.map((task) => task.id === id
+          ? {
+            ...task,
+            status,
+            completedAt: status === 'completed' ? new Date().toISOString() : null,
+            updatedAt: new Date().toISOString(),
+          }
+          : task),
+      }
+    }
+
+    case 'ARCHIVE_TASK':
+      return {
+        tasks: state.tasks.map((task) => task.id === action.payload
+          ? { ...task, isArchived: true, archivedAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
+          : task),
+      }
+
+    case 'RESTORE_TASK':
+      return {
+        tasks: state.tasks.map((task) => task.id === action.payload
+          ? { ...task, isArchived: false, archivedAt: null, updatedAt: new Date().toISOString() }
+          : task),
+      }
 
     case 'DELETE_TASK': {
       const remainingTasks = state.tasks.filter((task) => task.id !== action.payload)
@@ -44,12 +72,11 @@ function taskReducer(state, action) {
       return { tasks: remainingTasks }
     }
 
-    case 'TOGGLE_TASK':
-      return {
-        tasks: state.tasks.map((task) => task.id === action.payload
-          ? { ...task, completed: !task.completed }
-          : task),
-      }
+    case 'CLEAR_ARCHIVED':
+      return { tasks: state.tasks.filter((task) => !task.isArchived) }
+
+    case 'CLEAR_ALL':
+      return { tasks: [] }
 
     default:
       return state
@@ -72,13 +99,18 @@ export function TaskProvider({ children }) {
   }, [state.tasks])
 
   function addTask(taskDetails) {
+    const timestamp = new Date().toISOString()
     dispatch({
       type: 'ADD_TASK',
       payload: {
         ...taskDetails,
         id: createTaskId(),
-        completed: false,
-        createdAt: new Date().toISOString(),
+        status: taskDetails.status ?? 'pending',
+        isArchived: false,
+        archivedAt: null,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        completedAt: taskDetails.status === 'completed' ? timestamp : null,
       },
     })
   }
@@ -87,15 +119,41 @@ export function TaskProvider({ children }) {
     dispatch({ type: 'UPDATE_TASK', payload: { id, updates } })
   }
 
+  function setTaskStatus(id, status) {
+    dispatch({ type: 'SET_STATUS', payload: { id, status } })
+  }
+
+  function archiveTask(id) {
+    dispatch({ type: 'ARCHIVE_TASK', payload: id })
+  }
+
+  function restoreTask(id) {
+    dispatch({ type: 'RESTORE_TASK', payload: id })
+  }
+
   function deleteTask(id) {
     dispatch({ type: 'DELETE_TASK', payload: id })
   }
 
-  function toggleTask(id) {
-    dispatch({ type: 'TOGGLE_TASK', payload: id })
+  function clearArchivedTasks() {
+    dispatch({ type: 'CLEAR_ARCHIVED' })
   }
 
-  const contextValue = { tasks: state.tasks, addTask, updateTask, deleteTask, toggleTask }
+  function clearAllTasks() {
+    dispatch({ type: 'CLEAR_ALL' })
+  }
+
+  const contextValue = {
+    tasks: state.tasks,
+    addTask,
+    updateTask,
+    setTaskStatus,
+    archiveTask,
+    restoreTask,
+    clearArchivedTasks,
+    clearAllTasks,
+    deleteTask,
+  }
 
   return <TaskContext.Provider value={contextValue}>{children}</TaskContext.Provider>
 }

@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
-import { isValidDate, TASK_CATEGORIES } from '../../utils/taskUtils.js'
-
-const PRIORITIES = ['low', 'medium', 'high']
+import { isValidDate, STATUS_META, TASK_CATEGORIES, TASK_PRIORITIES, TASK_STATUSES } from '../../utils/taskUtils.js'
 
 export default function TaskForm({ task, onSave, onClose }) {
   const [title, setTitle] = useState(task?.title ?? '')
   const [description, setDescription] = useState(task?.description ?? '')
   const [priority, setPriority] = useState(task?.priority ?? 'medium')
   const [category, setCategory] = useState(task?.category ?? 'Work')
+  const [status, setStatus] = useState(task?.status ?? 'pending')
   const [dueDate, setDueDate] = useState(task?.dueDate ?? '')
   const [error, setError] = useState('')
 
@@ -30,6 +29,7 @@ export default function TaskForm({ task, onSave, onClose }) {
       description: description.trim(),
       priority,
       category,
+      status,
       dueDate,
     })
   }
@@ -75,9 +75,15 @@ export default function TaskForm({ task, onSave, onClose }) {
 
           <div className="form-grid">
             <div className="form-field">
+              <label className="field-label" htmlFor="task-status">Status</label>
+              <select id="task-status" onChange={(event) => setStatus(event.target.value)} value={status}>
+                {TASK_STATUSES.map((option) => <option key={option} value={option}>{STATUS_META[option].label}</option>)}
+              </select>
+            </div>
+            <div className="form-field">
               <label className="field-label" htmlFor="task-priority">Priority</label>
               <select id="task-priority" onChange={(event) => setPriority(event.target.value)} value={priority}>
-                {PRIORITIES.map((option) => <option key={option} value={option}>{option[0].toUpperCase() + option.slice(1)}</option>)}
+                {TASK_PRIORITIES.map((option) => <option key={option} value={option}>{option[0].toUpperCase() + option.slice(1)}</option>)}
               </select>
             </div>
             <div className="form-field">

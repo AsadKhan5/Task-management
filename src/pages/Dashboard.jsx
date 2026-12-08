@@ -1,141 +1,71 @@
-import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import Sidebar from '../components/layout/Sidebar.jsx'
-import Header from '../components/layout/Header.jsx'
-import TaskFilters from '../components/tasks/TaskFilters.jsx'
-import TaskForm from '../components/tasks/TaskForm.jsx'
-import TaskList from '../components/tasks/TaskList.jsx'
-import TaskStats from '../components/tasks/TaskStats.jsx'
-import TaskViewToggle from '../components/tasks/TaskViewToggle.jsx'
+import { AlertTriangle, CheckCircle2, Clock, ListTodo, Loader, Percent } from 'lucide-react'
 import useTasks from '../hooks/useTasks.js'
-import { filterTasks, getTaskStats } from '../utils/taskUtils.js'
+import {
+  getPriorityDistribution,
+  getRecentActivity,
+  getTaskStats,
+  getUpcomingDeadlines,
+  getWeeklyCompletionData,
+} from '../utils/taskUtils.js'
+import StatCard from '../components/dashboard/StatCard.jsx'
+import WeeklyChart from '../components/dashboard/WeeklyChart.jsx'
+import PriorityDistribution from '../components/dashboard/PriorityDistribution.jsx'
+import RecentActivity from '../components/dashboard/RecentActivity.jsx'
+import UpcomingDeadlines from '../components/dashboard/UpcomingDeadlines.jsx'
 
-export default function Dashboard({ theme, onToggleTheme }) {
-  const { tasks, addTask, updateTask, deleteTask, toggleTask } = useTasks()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const requestedFilter = searchParams.get('filter')
-  const filter = ['all', 'active', 'completed'].includes(requestedFilter) ? requestedFilter : 'all'
-  const activeNavigation = searchParams.has('filter') ? filter : 'dashboard'
-  const [searchText, setSearchText] = useState('')
-  const [editingTask, setEditingTask] = useState(null)
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
-  const [view, setView] = useState(readSavedView)
+export default function Dashboard() {
+  const { tasks } = useTasks()
 
-  const visibleTasks = filterTasks(tasks, filter, searchText)
   const stats = getTaskStats(tasks)
-
-  function changeFilter(nextFilter) {
-    setSearchParams(nextFilter === 'dashboard' ? {} : { filter: nextFilter }, { replace: true })
-    setIsSidebarOpen(false)
-  }
-
-  function changeView(nextView) {
-    setView(nextView)
-    try {
-      window.localStorage.setItem('taskflow.view', nextView)
-    } catch {
-      // The view still changes for this session when storage is unavailable.
-    }
-  }
-
-  function openNewTask() {
-    setEditingTask(null)
-    setIsFormOpen(true)
-  }
-
-  function openEditTask(task) {
-    setEditingTask(task)
-    setIsFormOpen(true)
-  }
-
-  function saveTask(taskDetails) {
-    if (editingTask) updateTask(editingTask.id, taskDetails)
-    else addTask(taskDetails)
-    setIsFormOpen(false)
-    setEditingTask(null)
-  }
-
-  function confirmDeleteTask(id) {
-    const task = tasks.find((item) => item.id === id)
-    if (!task) return
-    if (window.confirm(`Delete "${task.title}"? This cannot be undone.`)) deleteTask(id)
-  }
+  const priorityData = getPriorityDistribution(tasks)
+  const weeklyData = getWeeklyCompletionData(tasks)
+  const recentActivity = getRecentActivity(tasks)
+  const upcomingDeadlines = getUpcomingDeadlines(tasks)
 
   return (
-    <div className="app-shell">
-      <Sidebar
-        filter={activeNavigation}
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-        onFilterChange={changeFilter}
-        onToggleTheme={onToggleTheme}
-        theme={theme}
-      />
-      <div className="main-column">
-        <Header
-          onAddTask={openNewTask}
-          onSearchChange={setSearchText}
-          onToggleSidebar={() => setIsSidebarOpen((open) => !open)}
-          searchText={searchText}
-          sidebarOpen={isSidebarOpen}
-        />
-        <main className="page-content">
-          <div className="welcome-row">
-            <div>
-              <span className="eyebrow">YOUR WORKSPACE</span>
-              <h2>Make today count<span>.</span></h2>
-              <p>A little progress, one task at a time.</p>
-            </div>
-            <div className="today-chip">{new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date())}</div>
+    <>
+      <section aria-label="Task statistics" className="stats-grid">
+        <StatCard icon={ListTodo} label="Total tasks" tone="primary" value={stats.total} />
+        <StatCard icon={Clock} label="Pending" tone="neutral" value={stats.pending} />
+        <StatCard icon={Loader} label="In progress" tone="accent" value={stats.inProgress} />
+        <StatCard icon={CheckCircle2} label="Completed" tone="success" value={stats.completed} />
+        <StatCard icon={AlertTriangle} label="Overdue" tone="danger" value={stats.overdue} />
+        <StatCard icon={Percent} label="Completion rate" tone="warning" value={`${stats.completionPercent}%`} />
+      </section>
+
+      <section className="dashboard-grid">
+        <div className="panel panel-chart">
+          <div className="panel-heading">
+            <h2>Weekly completions</h2>
+            <span className="panel-subtitle">Last 7 days</span>
           </div>
+          <WeeklyChart data={weeklyData} />
+        </div>
 
-          <TaskStats stats={stats} />
+        <div className="panel">
+          <div className="panel-heading">
+            <h2>Priority distribution</h2>
+            <span className="panel-subtitle">Active tasks</span>
+          </div>
+          <PriorityDistribution data={priorityData} />
+        </div>
+      </section>
 
-          <section aria-labelledby="tasks-heading" className="tasks-section">
-            <div className="section-heading">
-              <div>
-                <h2 id="tasks-heading">Your tasks</h2>
-                <span className="task-count">{visibleTasks.length}</span>
-              </div>
-              <button className="text-action" onClick={openNewTask} type="button">+ Add task</button>
-            </div>
-            <div className="task-toolbar">
-              <TaskFilters filter={filter} onFilterChange={changeFilter} />
-              <TaskViewToggle onChange={changeView} view={view} />
-              <span className="results-label">{visibleTasks.length} {visibleTasks.length === 1 ? 'task' : 'tasks'}</span>
-            </div>
-            <TaskList
-              hasTasks={tasks.length > 0}
-              onAddTask={openNewTask}
-              onClearSearch={() => setSearchText('')}
-              onDelete={confirmDeleteTask}
-              onEdit={openEditTask}
-              onToggle={toggleTask}
-              view={view}
-              searchText={searchText}
-              tasks={visibleTasks}
-            />
-          </section>
-        </main>
-      </div>
+      <section className="dashboard-grid">
+        <div className="panel">
+          <div className="panel-heading">
+            <h2>Recent activity</h2>
+          </div>
+          <RecentActivity items={recentActivity} />
+        </div>
 
-      {isFormOpen && (
-        <TaskForm
-          key={editingTask?.id ?? 'new-task'}
-          onClose={() => setIsFormOpen(false)}
-          onSave={saveTask}
-          task={editingTask}
-        />
-      )}
-    </div>
+        <div className="panel">
+          <div className="panel-heading">
+            <h2>Upcoming deadlines</h2>
+          </div>
+          <UpcomingDeadlines items={upcomingDeadlines} />
+        </div>
+      </section>
+    </>
   )
-}
-
-function readSavedView() {
-  try {
-    return window.localStorage.getItem('taskflow.view') === 'cards' ? 'cards' : 'list'
-  } catch {
-    return 'list'
-  }
 }

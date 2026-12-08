@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { TaskProvider } from './context/TaskContext.jsx'
+import { ToastProvider } from './context/ToastContext.jsx'
+import AppLayout from './components/layout/AppLayout.jsx'
 import Dashboard from './pages/Dashboard.jsx'
+import Tasks from './pages/Tasks.jsx'
+import Archived from './pages/Archived.jsx'
+import Settings from './pages/Settings.jsx'
 import NotFound from './pages/NotFound.jsx'
 
 const THEME_STORAGE_KEY = 'taskflow.theme'
@@ -32,12 +37,19 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <TaskProvider>
-        <Routes>
-          <Route path="/" element={<Dashboard theme={theme} onToggleTheme={toggleTheme} />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </TaskProvider>
+      <ToastProvider>
+        <TaskProvider>
+          <Routes>
+            <Route element={<AppLayout onToggleTheme={toggleTheme} theme={theme} />}>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/tasks" element={<Tasks />} />
+              <Route path="/archived" element={<Archived />} />
+              <Route path="/settings" element={<Settings onToggleTheme={toggleTheme} theme={theme} />} />
+            </Route>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </TaskProvider>
+      </ToastProvider>
     </BrowserRouter>
   )
 }
