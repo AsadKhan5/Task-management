@@ -1,5 +1,6 @@
 import { createContext, useEffect, useReducer } from 'react'
-import { normalizeTask } from '../utils/taskUtils.js'
+import { createTaskId, normalizeTask } from '../utils/taskUtils.js'
+import { createSeedTasks } from '../utils/seedTasks.js'
 
 const TASK_STORAGE_KEY = 'daybook.tasks'
 
@@ -9,16 +10,16 @@ export const TaskContext = createContext(null)
 function loadTasks() {
   try {
     const savedTasks = window.localStorage.getItem(TASK_STORAGE_KEY)
-    if (!savedTasks) return []
+    if (!savedTasks) return createSeedTasks()
 
     const parsedTasks = JSON.parse(savedTasks)
-    if (!Array.isArray(parsedTasks)) return []
+    if (!Array.isArray(parsedTasks)) return createSeedTasks()
 
     return parsedTasks
       .map(normalizeTask)
       .filter((task) => task !== null)
   } catch {
-    return []
+    return createSeedTasks()
   }
 }
 
@@ -81,10 +82,6 @@ function taskReducer(state, action) {
     default:
       return state
   }
-}
-
-function createTaskId() {
-  return window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`
 }
 
 export function TaskProvider({ children }) {

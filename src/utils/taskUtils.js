@@ -14,6 +14,10 @@ export const PRIORITY_META = {
   high: { label: 'High', className: 'priority-high' },
 }
 
+export function createTaskId() {
+  return window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
 export function isValidDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
 
